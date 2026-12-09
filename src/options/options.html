@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>Link Relay - 送信先・動作設定</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div class="brand">
+        <img src="../icons/icon-48.png" alt="" width="32" height="32" class="brand-icon">
+        <div>
+          <h1>Link Relay 設定</h1>
+          <p class="subtitle">リンクの右クリックから即送信するGoogleフォームやSlack Webhookを管理します</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="saved-list-heading">
+        <div class="panel-header">
+          <h2 id="saved-list-heading">登録済みの送信先</h2>
+          <div class="add-buttons">
+            <button type="button" id="new-gform-btn" class="secondary-btn">+ Googleフォーム追加</button>
+            <button type="button" id="new-webhook-btn" class="secondary-btn">+ Slack / Webhook追加</button>
+          </div>
+        </div>
+        <ul id="saved-destinations" class="saved-list"></ul>
+
+        <hr class="divider">
+
+        <h2 class="sub-heading">右クリックメニュー・動作設定</h2>
+        <div class="prefs-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="pref-page-context">
+            <span>
+              <strong>ページ余白の右クリックでも有効にする</strong>
+              <small>オフの場合はリンク上の右クリック時のみ表示されます（オンにすると閲覧中ページ自体のURLも右クリック送信可能）</small>
+            </span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="pref-notifications">
+            <span>
+              <strong>送信完了・エラー時にデスクトップ通知を表示する</strong>
+              <small>オフの場合もツールバーアイコン上のバッジ（OK / ERR）で結果を確認できます</small>
+            </span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="pref-strip-tracking">
+            <span>
+              <strong>URLのトラッキングパラメータ（utm_* / fbclid / gclid 等）を自動除去する</strong>
+              <small>ニュース記事のURLをすっきり整形してから共有したい場合に便利です</small>
+            </span>
+          </label>
+        </div>
+        <p id="prefs-saved-msg" class="inline-feedback" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <section class="panel" aria-labelledby="editor-heading">
+        <h2 id="editor-heading">送信先の追加・編集</h2>
+
+        <form id="destination-form" novalidate>
+          <input type="hidden" id="dest-id">
+
+          <div class="field">
+            <label for="dest-type">送信先タイプ</label>
+            <select id="dest-type">
+              <option value="google_form">Googleフォーム（誰でも回答可能な公開フォーム）</option>
+              <option value="webhook">Slack ワークフロー / Incoming Webhook (JSON POST)</option>
+            </select>
+          </div>
+
+          <!-- Googleフォーム専用: viewform URLからの自動スキーマ解析 -->
+          <div id="gform-analyzer-box" class="analyzer-box">
+            <div class="field">
+              <label for="gform-viewform-url">Googleフォーム URL（自動解析）</label>
+              <span id="gform-url-hint" class="hint">
+                ブラウザで開くフォームURL（.../viewform）を貼り付けて「フォーム構造を解析」を押すと、formResponse エンドポイントと entry.xxxxx を自動検出します。
+              </span>
+              <div class="input-with-btn">
+                <input
+                  type="url"
+                  id="gform-viewform-url"
+                  placeholder="https://docs.google.com/forms/d/e/.../viewform"
+                  aria-describedby="gform-url-hint"
+                >
+                <button type="button" id="analyze-gform-btn" class="primary-btn">フォーム構造を解析</button>
+              </div>
+              <div id="analyze-result" class="analyze-status" role="status" aria-live="polite" hidden></div>
+            </div>
+
+            <div id="detected-fields-box" class="field" hidden>
+              <label for="detected-field-select">検出された質問項目からURL送信先を選択</label>
+              <select id="detected-field-select"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="dest-name">表示名（右クリックメニューに表示される名前）</label>
+            <span id="dest-name-hint" class="hint">例: 共有したいAIニュース / Slack #ai-news</span>
+            <input
+              type="text"
+              id="dest-name"
+              required
+              placeholder="共有したいAIニュース"
+              aria-describedby="dest-name-hint"
+              aria-invalid="false"
+              data-error="dest-name-error"
+            >
+            <div id="dest-name-error" class="error-msg">
+              <span role="img" aria-label="エラー">❌</span> 右クリックメニューに表示する名前を入力してください。
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="dest-endpoint" id="dest-endpoint-label">POST送信先エンドポイントURL</label>
+            <span id="dest-endpoint-hint" class="hint">
+              Googleフォームの場合は .../formResponse、Slackの場合は https://hooks.slack.com/triggers/... 等
+            </span>
+            <input
+              type="url"
+              id="dest-endpoint"
+              required
+              placeholder="https://docs.google.com/forms/d/e/.../formResponse"
+              aria-describedby="dest-endpoint-hint"
+              aria-invalid="false"
+              data-error="dest-endpoint-error"
+            >
+            <div id="dest-endpoint-error" class="error-msg">
+              <span role="img" aria-label="エラー">❌</span> https:// から始まる送信先エンドポイントURLを入力してください。
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="dest-field-key" id="dest-field-key-label">URLを格納するフィールド名（entry.xxxxx）</label>
+            <span id="dest-field-key-hint" class="hint">
+              Googleフォーム: entry.123456789 形式 ／ Slackワークフロー: url 等の変数名 ／ Slack Incoming Webhook: text
+            </span>
+            <input
+              type="text"
+              id="dest-field-key"
+              required
+              placeholder="entry.123456789"
+              aria-describedby="dest-field-key-hint"
+              aria-invalid="false"
+              data-error="dest-field-key-error"
+            >
+            <div id="dest-field-key-error" class="error-msg">
+              <span role="img" aria-label="エラー">❌</span> URLをセットするフィールド名（entry.xxxxx や url / text）を入力してください。
+            </div>
+          </div>
+
+          <input type="hidden" id="dest-field-label">
+
+          <details class="extra-fields-details">
+            <summary>追加の固定パラメータ（他の必須質問や固定値を一緒に送る場合・任意）</summary>
+            <p class="hint">
+              値の中に <code>{{url}}</code> と書くと共有URLに置換されます。不要な場合は空のままで構いません。
+            </p>
+            <div id="extra-fields-container" class="extra-rows"></div>
+            <button type="button" id="add-extra-field-btn" class="ghost-btn">+ パラメータ行を追加</button>
+          </details>
+
+          <div class="form-actions">
+            <button type="submit" class="primary-btn">保存して右クリックメニューに反映</button>
+            <button type="button" id="reset-editor-btn" class="ghost-btn">新規入力にリセット</button>
+          </div>
+
+          <div id="editor-feedback" class="analyze-status" role="status" aria-live="polite" hidden></div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

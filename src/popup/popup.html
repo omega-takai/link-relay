@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>Link Relay</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="../icons/icon-48.png" alt="" width="22" height="22" class="brand-icon">
+      <h1>Link Relay</h1>
+    </div>
+    <button type="button" id="open-options-btn" class="ghost-btn">設定・追加</button>
+  </header>
+
+  <main class="main">
+    <section class="card" aria-labelledby="quick-share-heading">
+      <h2 id="quick-share-heading" class="section-title">現在のページ・URLを共有</h2>
+      <form id="quick-share-form" novalidate>
+        <div class="field">
+          <label for="share-url-input" class="visually-hidden">共有するURL</label>
+          <input
+            type="url"
+            id="share-url-input"
+            name="url"
+            required
+            placeholder="https://example.com/article"
+            aria-invalid="false"
+            data-error="share-url-error"
+          >
+          <div id="share-url-error" class="error-msg">
+            <span role="img" aria-label="エラー">❌</span> https:// から始まる有効なURLを入力してください。
+          </div>
+        </div>
+        <div class="share-row">
+          <select id="destination-select" aria-label="送信先を選択"></select>
+          <button type="submit" id="quick-send-btn" class="primary-btn">送信</button>
+        </div>
+        <p id="quick-status" class="status-banner" role="status" aria-live="polite" hidden></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="destinations-heading">
+      <div class="section-header">
+        <h2 id="destinations-heading" class="section-title">右クリック送信先</h2>
+        <span class="hint-inline">リンクを右クリックして即送信</span>
+      </div>
+      <ul id="destinations-list" class="dest-list"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="history-heading">
+      <div class="section-header">
+        <h2 id="history-heading" class="section-title">最近の送信履歴</h2>
+        <button type="button" id="clear-history-btn" class="text-btn">クリア</button>
+      </div>
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

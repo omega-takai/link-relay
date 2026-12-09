@@ -1,0 +1,10 @@
+.DS_Store
+*.pem
+*.crx
+*.zip
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
