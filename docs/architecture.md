@@ -101,8 +101,8 @@ flowchart TB
 sequenceDiagram
     actor User as ユーザー
     participant UI as 右クリックメニュー / Popup
-    participant SW as service-worker.js
-    participant Store as shared/storage.js
+    participant SW as service-worker.ts
+    participant Store as shared/storage.ts
     participant Ext as Google Form / Webhook
     participant Chrome as Action Badge / Notification
 
@@ -147,28 +147,28 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor User as ユーザー
-    participant Opt as options.js
-    participant Parser as google-form-parser.js
+    participant OptionsUI as options.ts
+    participant Parser as google-form-parser.ts
     participant GForm as docs.google.com
     participant Perm as chrome.permissions
     participant Store as chrome.storage.local
-    participant SW as service-worker.js
+    participant SW as service-worker.ts
 
-    User->>Opt: GoogleフォームURLを入力し「フォーム構造を解析」をクリック
-    Opt->>Parser: fetchAndAnalyzeGoogleForm(rawUrl)
+    User->>OptionsUI: GoogleフォームURLを入力し「フォーム構造を解析」をクリック
+    OptionsUI->>Parser: fetchAndAnalyzeGoogleForm(rawUrl)
     Parser->>Parser: normalizeGoogleFormUrls() で URL正規化 ＆ 事前入力 entry 抽出
     Parser->>GForm: GET /forms/.../viewform (credentials: "omit")
     GForm-->>Parser: HTML レスポンス
     Note over Parser: accounts.google.com リダイレクト時は「ログイン必須エラー」を返却
     Parser->>Parser: extractBalancedJsonArray("FB_PUBLIC_LOAD_DATA_") & JSON.parse()
     Parser->>Parser: 質問一覧抽出 ＆ URL格納用の推奨 entry.xxxxx を推定
-    Parser-->>Opt: { title, formResponseUrl, fields, recommendedUrlEntryKey }
-    Opt-->>User: フォーム名・エンドポイント・質問候補プルダウンを自動入力
+    Parser-->>OptionsUI: { title, formResponseUrl, fields, recommendedUrlEntryKey }
+    OptionsUI-->>User: フォーム名・エンドポイント・質問候補プルダウンを自動入力
 
-    User->>Opt: 「送信先を保存」をクリック
-    Opt->>Perm: permissions.contains / request ({ origins: ["https://target-origin/*"] })
-    Perm-->>Opt: 権限許可 (true)
-    Opt->>Store: saveDestinations(updated)
+    User->>OptionsUI: 「送信先を保存」をクリック
+    OptionsUI->>Perm: permissions.contains / request ({ origins: ["https://target-origin/*"] })
+    Perm-->>OptionsUI: 権限許可 (true)
+    OptionsUI->>Store: saveDestinations(updated)
     Store-->>SW: chrome.storage.onChanged 発火
     SW->>SW: scheduleRebuildContextMenus() で右クリックメニューを即時更新
 ```
@@ -277,4 +277,4 @@ Googleフォームの解析（GET）および回答送信（POST）、Webhook送
 Googleフォームの `/formResponse` は、必須項目の欠落や入力値バリデーションエラーが発生した場合でも HTTP ステータス 200 でフォーム再入力画面の HTML を返すことがあります。Link Relay では HTTP ステータスコードだけでなく、**レスポンス HTML 内に `<input type="hidden" name="fvv">` が残存しているか** を検査することで、回答が受理されたか再入力画面に戻されたかを正確に判定します。
 
 ### 4. CSP準拠のバランスJSON配列パーサー
-Googleフォームの HTML 内に埋め込まれた `var FB_PUBLIC_LOAD_DATA_ = [...];` を取り出す際、`eval()` や `new Function()` は Manifest V3 の Content Security Policy (CSP) で禁止されておりセキュリティリスクも伴います。また単純な正規表現では質問文中の `];` で誤切断されるため、`google-form-parser.js` の `extractBalancedJsonArray()` では文字列リテラル（`"..."`）とエスケープ（`\"`）の状態を管理しながら角括弧のネスト深さをカウントし、確実に配列リテラルのみを切り出して `JSON.parse()` に渡しています。
+Googleフォームの HTML 内に埋め込まれた `var FB_PUBLIC_LOAD_DATA_ = [...];` を取り出す際、`eval()` や `new Function()` は Manifest V3 の Content Security Policy (CSP) で禁止されておりセキュリティリスクも伴います。また単純な正規表現では質問文中の `];` で誤切断されるため、`google-form-parser.ts` の `extractBalancedJsonArray()` では文字列リテラル（`"..."`）とエスケープ（`\"`）の状態を管理しながら角括弧のネスト深さをカウントし、確実に配列リテラルのみを切り出して `JSON.parse()` に渡しています。
